@@ -28,7 +28,7 @@ interface DateRangePickerProps {
 export function computePresetRange(preset: DatePresetKey): { startDate: string; endDate: string; label: string } {
   const now = new Date();
   const year = now.getFullYear();
-  const month = now.getMonth(); // 0-indexed
+  const month = now.getMonth();
 
   const pad = (n: number) => String(n).padStart(2, '0');
   const formatYMD = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -58,7 +58,7 @@ export function computePresetRange(preset: DatePresetKey): { startDate: string; 
       return {
         startDate: formatYMD(start),
         endDate: formatYMD(now),
-        label: 'Последние 7 дней',
+        label: '7 дней',
       };
     }
     case 'last_30_days': {
@@ -67,7 +67,7 @@ export function computePresetRange(preset: DatePresetKey): { startDate: string; 
       return {
         startDate: formatYMD(start),
         endDate: formatYMD(now),
-        label: 'Последние 30 дней',
+        label: '30 дней',
       };
     }
     case 'last_90_days': {
@@ -76,7 +76,7 @@ export function computePresetRange(preset: DatePresetKey): { startDate: string; 
       return {
         startDate: formatYMD(start),
         endDate: formatYMD(now),
-        label: 'Последние 90 дней',
+        label: 'Квартал',
       };
     }
     case 'this_year': {
@@ -85,7 +85,7 @@ export function computePresetRange(preset: DatePresetKey): { startDate: string; 
       return {
         startDate: formatYMD(firstDay),
         endDate: formatYMD(lastDay),
-        label: 'Этот год',
+        label: 'Год',
       };
     }
     case 'all_time':
@@ -93,19 +93,25 @@ export function computePresetRange(preset: DatePresetKey): { startDate: string; 
       return {
         startDate: '',
         endDate: '',
-        label: 'За всё время',
+        label: 'Всё время',
       };
   }
 }
 
-const PRESET_OPTIONS: { key: DatePresetKey; label: string }[] = [
+const PRIMARY_PILLS: { key: DatePresetKey; label: string }[] = [
+  { key: 'this_month', label: 'Этот месяц' },
+  { key: 'last_90_days', label: 'Квартал' },
+  { key: 'this_year', label: 'Год' },
+];
+
+const ALL_PRESETS: { key: DatePresetKey; label: string }[] = [
   { key: 'this_month', label: 'Этот месяц' },
   { key: 'prev_month', label: 'Прошлый месяц' },
+  { key: 'last_7_days', label: '7 дней' },
   { key: 'last_30_days', label: '30 дней' },
-  { key: 'last_90_days', label: '90 дней' },
+  { key: 'last_90_days', label: 'Квартал (90 дн.)' },
   { key: 'this_year', label: 'Этот год' },
-  { key: 'all_time', label: 'Все время' },
-  { key: 'custom', label: 'Свой период' },
+  { key: 'all_time', label: 'Всё время' },
 ];
 
 export function DateRangePicker({ range, onChange, className }: DateRangePickerProps) {
@@ -119,7 +125,6 @@ export function DateRangePicker({ range, onChange, className }: DateRangePickerP
     setCustomEnd(range.endDate);
   }, [range]);
 
-  // Click outside listener
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (popoverRef.current && !popoverRef.current.contains(event.target as Node)) {
@@ -140,7 +145,7 @@ export function DateRangePicker({ range, onChange, className }: DateRangePickerP
         startDate: customStart,
         endDate: customEnd,
         preset: 'custom',
-        label: 'Свой период',
+        label: 'Период',
       });
       return;
     }
@@ -157,7 +162,7 @@ export function DateRangePicker({ range, onChange, className }: DateRangePickerP
 
   const handleApplyCustom = (e: React.FormEvent) => {
     e.preventDefault();
-    let label = 'Свой период';
+    let label = 'Период';
     if (customStart && customEnd) {
       label = `${customStart} — ${customEnd}`;
     } else if (customStart) {
@@ -165,7 +170,7 @@ export function DateRangePicker({ range, onChange, className }: DateRangePickerP
     } else if (customEnd) {
       label = `До ${customEnd}`;
     } else {
-      label = 'За всё время';
+      label = 'Всё время';
     }
 
     onChange({
@@ -181,7 +186,7 @@ export function DateRangePicker({ range, onChange, className }: DateRangePickerP
     if (range.preset !== 'custom') {
       return range.label;
     }
-    if (!range.startDate && !range.endDate) return 'За всё время';
+    if (!range.startDate && !range.endDate) return 'Всё время';
     if (range.startDate && range.endDate) {
       return `${range.startDate} — ${range.endDate}`;
     }
@@ -189,61 +194,77 @@ export function DateRangePicker({ range, onChange, className }: DateRangePickerP
     return `До ${range.endDate}`;
   };
 
+  const isSecondaryActive = !PRIMARY_PILLS.some((p) => p.key === range.preset);
+
   return (
-    <div className={cn("relative inline-block text-left", className)} ref={popoverRef}>
-      {/* Quick Pills for desktop */}
-      <div className="flex items-center gap-1.5 bg-mono-100 p-1 rounded-none border border-mono-200 shadow-xs h-9">
-        <div className="hidden md:flex items-center gap-1">
-          {PRESET_OPTIONS.map((item) => {
+    <div className={cn('relative inline-block text-left', className)} ref={popoverRef}>
+      {/* Segmented Pill Container */}
+      <div className="flex items-center gap-1 bg-[var(--bg-surface)] p-1 rounded-xl border border-[var(--border-subtle)] shadow-xs h-9">
+        <div className="hidden md:flex items-center gap-0.5">
+          {PRIMARY_PILLS.map((item) => {
             const isActive = range.preset === item.key;
             return (
               <button
                 key={item.key}
                 type="button"
-                onClick={() => {
-                  if (item.key === 'custom') {
-                    setIsOpen((prev) => !prev);
-                  } else {
-                    handleSelectPreset(item.key);
-                  }
-                }}
+                onClick={() => handleSelectPreset(item.key)}
                 className={cn(
-                  "px-3 py-1.5 rounded-none text-xs font-medium transition-all select-none whitespace-nowrap flex items-center gap-1.5",
+                  'px-3 py-1 rounded-lg text-xs font-medium transition-all select-none whitespace-nowrap cursor-pointer',
                   isActive
-                    ? "bg-mono-900 text-mono-50 shadow-xs"
-                    : "text-mono-600 hover:text-mono-900 hover:bg-mono-200/60"
+                    ? 'bg-[var(--bg-surface-subtle)] text-[var(--text-primary)] shadow-2xs'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 )}
               >
-                {item.key === 'custom' && <Calendar className="w-3.5 h-3.5" />}
-                <span>{item.key === 'custom' && range.preset === 'custom' ? formatDisplayRange() : item.label}</span>
+                {item.label}
               </button>
             );
           })}
+
+          <button
+            type="button"
+            onClick={() => setIsOpen((prev) => !prev)}
+            className={cn(
+              'px-2.5 py-1 rounded-lg text-xs font-medium transition-all select-none whitespace-nowrap flex items-center gap-1.5 cursor-pointer',
+              isSecondaryActive || isOpen
+                ? 'bg-[var(--bg-surface-subtle)] text-[var(--text-primary)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            )}
+          >
+            <Calendar className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+            {isSecondaryActive && <span>{formatDisplayRange()}</span>}
+            <ChevronDown
+              className={cn(
+                'w-3 h-3 text-[var(--text-muted)] transition-transform',
+                isOpen && 'rotate-180'
+              )}
+            />
+          </button>
         </div>
 
-        {/* Mobile / Compact Dropdown Trigger */}
+        {/* Mobile / Compact Trigger */}
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className="flex md:hidden items-center gap-2 px-3 py-1.5 rounded-none text-xs font-medium text-mono-900 bg-mono-200/60 hover:bg-mono-200 transition-colors"
+          className="flex md:hidden items-center gap-2 px-3 py-1 rounded-lg text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)] transition-colors cursor-pointer"
         >
-          <Calendar className="w-3.5 h-3.5 text-mono-500" />
+          <Calendar className="w-3.5 h-3.5 text-[var(--text-muted)]" />
           <span>{formatDisplayRange()}</span>
-          <ChevronDown className={cn("w-3.5 h-3.5 text-mono-400 transition-transform", isOpen && "rotate-180")} />
+          <ChevronDown
+            className={cn('w-3.5 h-3.5 text-[var(--text-muted)] transition-transform', isOpen && 'rotate-180')}
+          />
         </button>
       </div>
 
-      {/* Popover Menu / Custom Range Form */}
+      {/* Popover Menu */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 bg-mono-50 border border-mono-200 rounded-none shadow-xl z-50 p-4 animate-in fade-in zoom-in-95 duration-150">
-          <div className="flex items-center justify-between pb-3 mb-3 border-b border-mono-200">
-            <span className="text-xs font-semibold text-mono-900">Выбор периода</span>
-            <span className="text-[11px] font-mono text-mono-500">{range.label}</span>
+        <div className="absolute right-0 mt-2 w-80 soft-card p-4 shadow-xl z-50">
+          <div className="flex items-center justify-between pb-3 mb-3 border-b border-[var(--border-subtle)]">
+            <span className="text-xs font-semibold text-[var(--text-primary)]">Выбор периода</span>
+            <span className="text-[11px] font-mono text-[var(--text-muted)]">{range.label}</span>
           </div>
 
-          {/* Quick presets inside popover */}
           <div className="grid grid-cols-2 gap-1.5 mb-4">
-            {PRESET_OPTIONS.filter((p) => p.key !== 'custom').map((p) => {
+            {ALL_PRESETS.map((p) => {
               const isSelected = range.preset === p.key;
               return (
                 <button
@@ -251,10 +272,10 @@ export function DateRangePicker({ range, onChange, className }: DateRangePickerP
                   type="button"
                   onClick={() => handleSelectPreset(p.key)}
                   className={cn(
-                    "flex items-center justify-between px-2.5 py-1.5 rounded-none text-xs transition-colors text-left",
+                    'flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors text-left cursor-pointer',
                     isSelected
-                      ? "bg-mono-900 text-mono-50 font-medium"
-                      : "text-mono-700 hover:bg-mono-200"
+                      ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] font-medium'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)]'
                   )}
                 >
                   <span>{p.label}</span>
@@ -264,33 +285,36 @@ export function DateRangePicker({ range, onChange, className }: DateRangePickerP
             })}
           </div>
 
-          {/* Custom Date Inputs */}
-          <form onSubmit={handleApplyCustom} className="space-y-3 pt-2 border-t border-mono-200">
-            <div className="text-[11px] font-medium text-mono-500 uppercase tracking-wider">
+          <form onSubmit={handleApplyCustom} className="space-y-3 pt-3 border-t border-[var(--border-subtle)]">
+            <div className="text-[11px] font-medium text-[var(--text-muted)] uppercase tracking-wider">
               Точный интервал
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[10px] font-mono text-mono-400 mb-1">Дата начала</label>
+                <label className="block text-[10px] font-mono text-[var(--text-muted)] mb-1">
+                  Дата начала
+                </label>
                 <input
                   type="date"
                   value={customStart}
                   onChange={(e) => setCustomStart(e.target.value)}
-                  className="w-full text-xs font-mono bg-mono-50 border border-mono-300 rounded-none px-2 py-1.5 text-mono-900 focus:outline-none focus:border-mono-800"
+                  className="w-full text-xs font-mono bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[var(--text-primary)] focus:outline-none focus:border-[var(--border-control)]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono text-mono-400 mb-1">Дата конца</label>
+                <label className="block text-[10px] font-mono text-[var(--text-muted)] mb-1">
+                  Дата конца
+                </label>
                 <input
                   type="date"
                   value={customEnd}
                   onChange={(e) => setCustomEnd(e.target.value)}
-                  className="w-full text-xs font-mono bg-mono-50 border border-mono-300 rounded-none px-2 py-1.5 text-mono-900 focus:outline-none focus:border-mono-800"
+                  className="w-full text-xs font-mono bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[var(--text-primary)] focus:outline-none focus:border-[var(--border-control)]"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 pt-2">
+            <div className="flex items-center justify-between gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => {
@@ -298,7 +322,7 @@ export function DateRangePicker({ range, onChange, className }: DateRangePickerP
                   setCustomEnd('');
                   handleSelectPreset('all_time');
                 }}
-                className="flex items-center gap-1 text-[11px] text-mono-500 hover:text-mono-800 transition-colors p-1"
+                className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors p-1 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Сбросить</span>
@@ -306,7 +330,7 @@ export function DateRangePicker({ range, onChange, className }: DateRangePickerP
 
               <button
                 type="submit"
-                className="px-3.5 py-1.5 bg-mono-900 hover:bg-mono-800 text-mono-50 text-xs font-medium rounded-none shadow-xs transition-colors"
+                className="px-3.5 py-1.5 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] text-xs font-medium rounded-lg transition-colors cursor-pointer"
               >
                 Применить
               </button>

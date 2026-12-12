@@ -19,68 +19,140 @@
 
 :root {
   color-scheme: light;
-  --mono-50: #fafafa;
-  --mono-100: #f4f4f5;
-  --mono-200: #e4e4e7;
-  --mono-300: #d4d4d8;
-  --mono-400: #a1a1aa;
-  --mono-500: #71717a;
-  --mono-600: #52525b;
-  --mono-700: #3f3f46;
-  --mono-800: #27272a;
-  --mono-900: #18181b;
-  --mono-950: #09090b;
+  --mono-50: #F6F6F3;
+  --mono-100: #EFEFEA;
+  --mono-200: #E3E3DC;
+  --mono-300: #D1D1C8;
+  --mono-400: #9CA0A8;
+  --mono-500: #6B7078;
+  --mono-600: #4F545C;
+  --mono-700: #363A42;
+  --mono-800: #1F2329;
+  --mono-900: #141619;
+  --mono-950: #0B0D10;
+
+  /* Soft Atmospheric Surface Tokens */
+  --bg-canvas: #F6F6F3;
+  --bg-sidebar: #F1F1EC;
+  --bg-surface: #FFFFFF;
+  --bg-surface-subtle: #F2F2ED;
+  --bg-surface-hover: #EAEAE3;
+  --border-subtle: rgba(15, 23, 42, 0.06);
+  --border-control: rgba(15, 23, 42, 0.10);
+  --text-primary: #141619;
+  --text-secondary: #5B6068;
+  --text-muted: #8B9098;
+
+  /* Semantic Accents */
+  --accent-primary: #0F172A;
+  --accent-primary-hover: #1E293B;
+  --accent-primary-fg: #FFFFFF;
+  --accent-teal: #0D9488;
+  --accent-teal-soft: rgba(13, 148, 136, 0.10);
+  --accent-rose: #E11D48;
+  --accent-rose-soft: rgba(225, 29, 72, 0.09);
+
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 6px 20px rgba(15, 23, 42, 0.035);
+  --card-shadow-hover: 0 2px 6px rgba(15, 23, 42, 0.05), 0 12px 28px rgba(15, 23, 42, 0.055);
 }
 
 .dark {
   color-scheme: dark;
-  --mono-50: #09090b;
-  --mono-100: #18181b;
-  --mono-200: #27272a;
-  --mono-300: #3f3f46;
-  --mono-400: #52525b;
-  --mono-500: #71717a;
-  --mono-600: #a1a1aa;
-  --mono-700: #d4d4d8;
-  --mono-800: #e4e4e7;
-  --mono-900: #f4f4f5;
-  --mono-950: #fafafa;
+  --mono-50: #131418;
+  --mono-100: #191B20;
+  --mono-200: #242730;
+  --mono-300: #323642;
+  --mono-400: #6E7480;
+  --mono-500: #8E939E;
+  --mono-600: #B0B5BF;
+  --mono-700: #CFD3DC;
+  --mono-800: #E4E6EC;
+  --mono-900: #F2F2EE;
+  --mono-950: #FAFAF7;
+
+  /* Soft Atmospheric Dark Surface Tokens */
+  --bg-canvas: #131418;
+  --bg-sidebar: #101114;
+  --bg-surface: #191B20;
+  --bg-surface-subtle: #21242B;
+  --bg-surface-hover: #292D36;
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-control: rgba(255, 255, 255, 0.10);
+  --text-primary: #F2F2EE;
+  --text-secondary: #9EA3AE;
+  --text-muted: #6C717C;
+
+  /* Semantic Accents (Dark) */
+  --accent-primary: #F2F2EE;
+  --accent-primary-hover: #E2E2DC;
+  --accent-primary-fg: #131418;
+  --accent-teal: #2DD4BF;
+  --accent-teal-soft: rgba(45, 212, 191, 0.12);
+  --accent-rose: #FB7185;
+  --accent-rose-soft: rgba(251, 113, 133, 0.12);
+
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 8px 24px rgba(0, 0, 0, 0.20);
+  --card-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.35), 0 14px 32px rgba(0, 0, 0, 0.28);
 }
 
 @layer base {
   body {
-    @apply bg-mono-50 text-mono-900 font-sans antialiased h-screen overflow-hidden;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    @apply font-sans antialiased h-screen overflow-hidden transition-colors duration-200;
   }
-  
+
   ::selection {
-    @apply bg-mono-900 text-mono-50;
+    background-color: var(--accent-primary);
+    color: var(--accent-primary-fg);
   }
-  
-  .dark ::selection {
-    @apply bg-mono-50 text-mono-900;
-  }
-  
+
   #root {
     @apply h-full;
   }
 
   select option {
-    background-color: var(--mono-100);
-    color: var(--mono-900);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
   }
 
-  /* Custom rigid scrollbar */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Soft minimal scrollbar */
   ::-webkit-scrollbar {
-    width: 4px;
-    height: 4px;
+    width: 6px;
+    height: 6px;
   }
   ::-webkit-scrollbar-track {
-    @apply bg-mono-50 border-l border-mono-200;
+    background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    @apply bg-mono-300 rounded-none;
+    background: var(--mono-300);
+    border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-mono-400;
+    background: var(--mono-400);
   }
+}
+
+.soft-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--card-shadow);
+  border-radius: 1rem;
+}
+
+.soft-card-interactive {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--card-shadow);
+  border-radius: 1rem;
+  transition: box-shadow 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.soft-card-interactive:hover {
+  box-shadow: var(--card-shadow-hover);
+  border-color: var(--border-control);
 }
