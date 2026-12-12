@@ -19,7 +19,7 @@ export function Layout() {
   const navItems = [
     { name: 'Дашборд', path: '/dashboard', icon: BarChart3 },
     { name: 'Операции', path: '/', icon: ArrowLeftRight },
-    { name: 'Счета', path: '/accounts', icon: Wallet },
+    { name: 'Баланс', path: '/wallet', icon: Wallet },
     { name: 'Настройки', path: '/settings', icon: SettingsIcon },
   ];
 

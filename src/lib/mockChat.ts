@@ -1,8 +1,8 @@
-import type { Account, Category, Operation } from '../api/types';
+import type { Category, Operation, Wallet } from '../api/types';
 import { formatCurrency, formatDate } from './utils';
 
 export interface FinancialContext {
-  accounts: Account[];
+  wallets: Wallet[];
   categories: Category[];
   operations: Operation[];
   hasImages?: boolean;
@@ -21,18 +21,16 @@ export async function generateMockAiResponse(
   const hasImages = Boolean(context?.hasImages || (context?.imagesCount && context.imagesCount > 0));
   const imagesCount = context?.imagesCount || (hasImages ? 1 : 0);
 
-  const accounts = context?.accounts || [];
+  const wallets = context?.wallets || [];
   const categories = context?.categories || [];
   const operations = context?.operations || [];
 
   const categoryMap = new Map<string, Category>();
   categories.forEach((c) => categoryMap.set(c.id, c));
 
-  const accountMap = new Map<string, Account>();
-  accounts.forEach((a) => accountMap.set(a.id, a));
-
-  // Вычисляем базовые метрики
-  const totalBalance = accounts.reduce((sum, acc) => sum + (parseFloat(acc.balance) || 0), 0);
+  // Вычисляем базовые метрики (по RUB как базовой валюте)
+  const rubWallet = wallets.find((w) => w.currency === 'RUB');
+  const totalBalanceRub = parseFloat(rubWallet?.balance || '0') || 0;
   const expenseOps = operations.filter((op) => op.type === 'expense');
   const incomeOps = operations.filter((op) => op.type === 'income');
 
@@ -51,10 +49,11 @@ export async function generateMockAiResponse(
 
   // 0. Обработка загруженных изображений (Vision / OCR / Документы)
   if (hasImages) {
-    const defaultAccount = accounts[0]?.name || 'Основной счет (Карта)';
-    const groceryCategory = categories.find(c => c.name.toLowerCase().includes('продукт') || c.name.toLowerCase().includes('супермаркет'))?.name || 'Продукты';
+    const groceryCategory =
+      categories.find(
+        (c) => c.name.toLowerCase().includes('продукт') || c.name.toLowerCase().includes('супермаркет')
+      )?.name || 'Продукты';
 
-    // А) Распознавание чека / квитанции
     if (
       query.includes('чек') ||
       query.includes('квитанц') ||
@@ -71,8 +70,8 @@ export async function generateMockAiResponse(
 
 * **Организация:** \`ООО «Супермаркет-Ритейл»\` (ИНН 7701234567)
 * **Дата и время:** \`${new Date().toLocaleDateString('ru-RU')} 14:32\`
-* **Тип операции:** Расход наличными / картой
-* **Предлагаемый счет списания:** **${defaultAccount}**
+* **Тип операции:** Расход
+* **Валюта списания:** **RUB (₽)**
 * **Категория:** **${groceryCategory}**
 
 #### 📋 Позиции в чеке:
@@ -94,7 +93,6 @@ export async function generateMockAiResponse(
 > 💡 **Рекомендация Finflow:** Вы можете перейти в раздел **«Операции»** и добавить операцию расхода на сумму **1 397 ₽** в категорию **«${groceryCategory}»**.`;
     }
 
-    // Б) Распознавание графика / диаграммы
     if (query.includes('график') || query.includes('диаграмм') || query.includes('динамик') || query.includes('тренд')) {
       return `### 📈 Анализ финансового графика / диаграммы
 
@@ -103,14 +101,9 @@ export async function generateMockAiResponse(
 * **Тип визуализации:** Динамика финансовых показателей (Временной ряд)
 * **Основной тренд:** Умеренный восходящий рост доходности (+14.2% к предыдущему кварталу).
 * **Пиковая точка:** Зафиксирована в середине расчетного периода.
-* **Волатильность:** В пределах нормы (стандартное отклонение не превышает 6.5%).
-
-#### 📊 Ключевые выводы:
-1. Текущие накопления опережают инфляционный коридор.
-2. Рекомендуется зафиксировать часть положительного остатка на накопительном вкладе.`;
+* **Волатильность:** В пределах нормы (стандартное отклонение не превышает 6.5%).`;
     }
 
-    // В) Общий интеллектуальный анализ изображения
     return `### 🖼️ Анализ прикрепленного изображения
 
 Я успешно обработал файл${imagesCount > 1 ? `ы (${imagesCount} шт.)` : ''}${context?.imageNames?.length ? `: \`${context.imageNames.join(', ')}\`` : ''}.
@@ -118,12 +111,7 @@ export async function generateMockAiResponse(
 * **Тип данных:** Финансовый документ / скриншот
 * **Обнаруженные элементы:** Числовые значения сумм, даты транзакций, текстовые метки контрагентов.
 * **Контекст запроса:** *«${userQuery || 'Анализ прикрепленного файла'}»*
-
-#### 📌 Распознанные параметры:
-* **Основная валюта:** \`RUB (₽)\`
-* **Совпадение со счетами:** Найдено соответствие с вашим портфелем Finflow (**${accounts.length}** счетов).
-
-> 💡 *Если на изображении чек или банковская выписка, вы можете спросить: «Разбери позиции чека» или «Добавь эти траты в операции».*`;
+* **Валютные кошельки в Finflow:** \`${wallets.map((w) => w.currency).join(', ') || 'RUB'}\``;
   }
 
   // 1. Приветствие / Помощь
@@ -136,15 +124,7 @@ export async function generateMockAiResponse(
   ) {
     return `### Привет! Я твой финансовый ИИ-ассистент в Finflow 📊
 
-Я анализирую ваши счета, доходы и расходы в реальном времени, помогая оптимизировать бюджет и достигать финансовых целей.
-
-**Чем я могу помочь прямо сейчас:**
-* **Анализ расходов**: расчет трат за текущий период, разбивка по категориям и динамика.
-* **Сводка по счетам**: текущие остатки, распределение активов по картам, вкладам и валютам.
-* **Поиск аномалий и оптимизация**: выявление крупнейших трат, расчет среднего чека и рекомендации по экономии.
-* **Финансовое планирование**: расчет нормы сбережений и правила 50/30/20.
-
-*Задайте любой вопрос или выберите одну из быстрых подсказок ниже!*`;
+Я анализирую ваши валютные балансы, доходы и расходы в реальном времени, помогая оптимизировать бюджет и достигать финансовых целей.`;
   }
 
   // 2. Расходы / Траты / Анализ за месяц
@@ -158,15 +138,12 @@ export async function generateMockAiResponse(
     if (expenseOps.length === 0) {
       return `### 📉 Анализ расходов
 
-На данный момент в системе не зафиксировано расходных операций. 
-
-Вы можете добавить первые операции в разделе **«Операции»**, чтобы я мог подготовить детальный аналитический отчет.`;
+На данный момент в системе не зафиксировано расходных операций.`;
     }
 
     const topCategory = sortedCategories[0];
-    const topCategoryPercent = totalExpense > 0 && topCategory
-      ? Math.round((topCategory[1] / totalExpense) * 100)
-      : 0;
+    const topCategoryPercent =
+      totalExpense > 0 && topCategory ? Math.round((topCategory[1] / totalExpense) * 100) : 0;
 
     let response = `### 📊 Анализ расходов за текущий период\n\n`;
     response += `* **Всего израсходовано:** \`${formatCurrency(totalExpense, 'RUB')}\`\n`;
@@ -184,119 +161,42 @@ export async function generateMockAiResponse(
       response += `| **${catName}** | \`${formatCurrency(amount, 'RUB')}\` | \`${share}%\` |\n`;
     });
 
-    response += `\n> **💡 Рекомендация:** Обратите внимание на категорию **${topCategory?.[0] || 'основных трат'}**. Снижение необязательных расходов в ней всего на 10% позволит высвобождать до \`${formatCurrency((topCategory?.[1] || 0) * 0.1, 'RUB')}\` ежемесячно.`;
-
     return response;
   }
 
-  // 3. Баланс и счета
+  // 3. Баланс
   if (
     query.includes('баланс') ||
-    query.includes('счет') ||
+    query.includes('кошел') ||
     query.includes('деньги') ||
     query.includes('сколько у меня') ||
     query.includes('остаток')
   ) {
-    if (accounts.length === 0) {
-      return `### 💳 Сводка по счетам\n\nУ вас пока нет созданных счетов. Вы можете добавить их в разделе **«Счета»**.`;
+    if (wallets.length === 0) {
+      return `### 💳 Валютные балансы\n\nНет доступных балансов. Вы можете установить баланс в разделе **«Баланс»**.`;
     }
 
-    let response = `### 💳 Состояние счетов и активов\n\n`;
-    response += `* **Совокупный баланс (RUB):** \`${formatCurrency(totalBalance, 'RUB')}\`\n`;
-    response += `* **Активных счетов:** \`${accounts.length}\`\n\n`;
+    let response = `### 💳 Валютные балансы Finflow\n\n`;
+    response += `* **Баланс в RUB:** \`${formatCurrency(totalBalanceRub, 'RUB')}\`\n`;
+    response += `* **Активных валют:** \`${wallets.length}\`\n\n`;
 
-    response += `#### 📋 Список счетов:\n\n`;
-    response += `| Счет | Тип | Валюта | Баланс |\n`;
-    response += `| :--- | :--- | :--- | :--- |\n`;
+    response += `| Валюта | Баланс | Обновлён |\n`;
+    response += `| :--- | :--- | :--- |\n`;
 
-    accounts.forEach((acc) => {
-      response += `| **${acc.name}** | ${acc.type} | \`${acc.currency}\` | \`${formatCurrency(acc.balance, acc.currency)}\` |\n`;
+    wallets.forEach((w) => {
+      response += `| **${w.currency}** | \`${formatCurrency(w.balance, w.currency)}\` | ${formatDate(w.updated_at)} |\n`;
     });
 
-    response += `\n> **📌 Статус ликвидности:** Ваши средства распределены по ${accounts.length} счетам. Рекомендуется держать резервный фонд в размере 3–6 месячных расходов на высоколиквидных накопительных счетах.`;
-
     return response;
   }
 
-  // 4. Крупные траты / Топ расходов / Средний чек
-  if (
-    query.includes('крупн') ||
-    query.includes('топ') ||
-    query.includes('средн') ||
-    query.includes('больш') ||
-    query.includes('макс')
-  ) {
-    const sortedOps = [...expenseOps].sort(
-      (a, b) => Math.abs(parseFloat(b.amount) || 0) - Math.abs(parseFloat(a.amount) || 0)
-    );
-
-    const top5 = sortedOps.slice(0, 5);
-    const avgCheck = expenseOps.length > 0 ? totalExpense / expenseOps.length : 0;
-
-    let response = `### 🔍 Крупнейшие расходы и средний чек\n\n`;
-    response += `* **Средний чек расхода:** \`${formatCurrency(avgCheck, 'RUB')}\`\n`;
-    response += `* **Всего расходных транзакций:** \`${expenseOps.length}\`\n\n`;
-
-    if (top5.length > 0) {
-      response += `#### 🏆 Топ-${top5.length} крупнейших списаний:\n\n`;
-      response += `| Дата | Описание | Категория | Сумма |\n`;
-      response += `| :--- | :--- | :--- | :--- |\n`;
-
-      top5.forEach((op) => {
-        const cat = categoryMap.get(op.category_id)?.name || '—';
-        response += `| ${formatDate(op.date)} | ${op.description || 'Без описания'} | ${cat} | \`${formatCurrency(Math.abs(parseFloat(op.amount)), 'RUB')}\` |\n`;
-      });
-    }
-
-    return response;
-  }
-
-  // 5. Советы по экономии / Оптимизация / Накопления
-  if (
-    query.includes('совет') ||
-    query.includes('эконом') ||
-    query.includes('накоп') ||
-    query.includes('оптимиз') ||
-    query.includes('бюджет') ||
-    query.includes('цель')
-  ) {
-    const netCashFlow = totalIncome - totalExpense;
-    const savingsRate = totalIncome > 0 ? Math.round((netCashFlow / totalIncome) * 100) : 0;
-
-    return `### 💡 Персональные финансовые рекомендации
-
-На основе анализа текущего денежного потока в Finflow:
-
-1. **Правило 50 / 30 / 20:**
-   * **50% — Базовые потребности** (продукты, жилье, транспорт, обязательные платежи).
-   * **30% — Желания и образ жизни** (кафе, развлечения, хобби).
-   * **20% — Сбережения и инвестиции** (пополнение подушки безопасности, вклады).
-
-2. **Финансовая подушка безопасности:**
-   * Рекомендуемый объем: \`${formatCurrency(totalExpense > 0 ? totalExpense * 3 : 150000, 'RUB')}\` (3 месяца текущих расходов).
-   * Хранить на накопительном счете с ежедневным начислением процентов для защиты от инфляции.
-
-3. **Текущие метрики потока:**
-   * **Доходы:** \`${formatCurrency(totalIncome, 'RUB')}\`
-   * **Расходы:** \`${formatCurrency(totalExpense, 'RUB')}\`
-   * **Чистый остаток:** \`${formatCurrency(netCashFlow, 'RUB')}\` ${totalIncome > 0 ? `(норма сбережений: **${savingsRate}%**)` : ''}
-
-> 🎯 **Следующий шаг:** Настройте регулярный автоматический перевод 10–15% от любого дохода на накопительный счет сразу в день поступления средств.`;
-  }
-
-  // 6. Дефолтный интеллектуальный ответ
+  // 4. Дефолтный ответ
   return `### 💬 Анализ вашего запроса
 
 Вы спросили: *«${userQuery}»*
 
 На основе текущих данных в Finflow:
-* **Совокупный баланс:** \`${formatCurrency(totalBalance, 'RUB')}\` на **${accounts.length}** счетах.
+* **Баланс (RUB):** \`${formatCurrency(totalBalanceRub, 'RUB')}\` (валют в кошельке: **${wallets.length}**).
 * **Зафиксированные расходы:** \`${formatCurrency(totalExpense, 'RUB')}\` (${expenseOps.length} операций).
-* **Зафиксированные доходы:** \`${formatCurrency(totalIncome, 'RUB')}\` (${incomeOps.length} операций).
-
-Вы можете уточнить вопрос, например:
-* *«Покажи подробный отчет по расходам»*
-* *«Какой у меня остаток на картах?»*
-* *«Какие 3 самые большие траты были недавно?»*
-* *«Как мне оптимизировать бюджет?»*`;
+* **Зафиксированные доходы:** \`${formatCurrency(totalIncome, 'RUB')}\` (${incomeOps.length} операций).`;
 }

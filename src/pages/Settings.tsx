@@ -156,7 +156,7 @@ export function Settings() {
         {/* General Settings Section */}
         <section className="bg-mono-50 border border-mono-200 rounded-none p-6">
           <h2 className="text-lg font-semibold text-mono-900 mb-1">Основные параметры</h2>
-          <p className="text-sm text-mono-500 mb-4">Настройка предпочтений для новых операций и счетов.</p>
+          <p className="text-sm text-mono-500 mb-4">Настройка предпочтений для новых операций и отображения баланса.</p>
           <div className="space-y-4 pt-2">
             <div>
               <label className="block text-sm font-medium text-mono-700 mb-1.5">Основная валюта по умолчанию</label>

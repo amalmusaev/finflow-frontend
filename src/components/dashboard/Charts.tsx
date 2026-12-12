@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
-import { formatCurrency } from '../../lib/utils';
-import { cn } from '../../lib/utils';
+import type { Currency } from '../../api/types';
+import { formatCurrency, cn } from '../../lib/utils';
 
 export interface TimelineDataPoint {
   dateKey: string;      // e.g. "2026-08-01" or "01.08"
@@ -8,7 +8,6 @@ export interface TimelineDataPoint {
   income: number;
   expense: number;
   net: number;
-  transfers?: number;
 }
 
 export interface CategoryBreakdownItem {
@@ -44,10 +43,11 @@ export function getCategoryColor(index: number): string {
 // -------------------------------------------------------------
 interface BarTimelineChartProps {
   data: TimelineDataPoint[];
+  currency?: Currency;
   height?: number;
 }
 
-export function BarTimelineChart({ data, height = 260 }: BarTimelineChartProps) {
+export function BarTimelineChart({ data, currency = 'RUB', height = 260 }: BarTimelineChartProps) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const maxVal = useMemo(() => {
@@ -76,8 +76,8 @@ export function BarTimelineChart({ data, height = 260 }: BarTimelineChartProps) 
 
   const barGroupWidth = chartWidth / data.length;
   const barSpacing = Math.max(2, Math.min(6, barGroupWidth * 0.04));
-  const maxDayBarWidth = Math.min(36, Math.max(12, barGroupWidth - 8));
-  const singleBarWidth = Math.max(4, (maxDayBarWidth - barSpacing) / 2);
+  const maxDayBarWidth = Math.min(36, Math.max(6, barGroupWidth - 4));
+  const singleBarWidth = Math.max(3, (maxDayBarWidth - barSpacing) / 2);
   const totalDayBarWidth = singleBarWidth * 2 + barSpacing;
 
   // Y-axis grid levels (4 steps)
@@ -91,11 +91,6 @@ export function BarTimelineChart({ data, height = 260 }: BarTimelineChartProps) 
         className="w-full h-auto overflow-visible"
         style={{ minHeight: `${height}px` }}
       >
-        <defs>
-          
-          
-        </defs>
-
         {/* Y Grid lines and labels */}
         {yTicks.map((val, i) => {
           const y = paddingTop + (i / gridSteps) * chartHeight;
@@ -169,7 +164,7 @@ export function BarTimelineChart({ data, height = 260 }: BarTimelineChartProps) 
                 fill="transparent"
               />
 
-              {/* Hover highlight (заливка) completely filling the space allocated for the day */}
+              {/* Hover highlight */}
               {isHovered && (
                 <rect
                   x={groupX}
@@ -251,24 +246,15 @@ export function BarTimelineChart({ data, height = 260 }: BarTimelineChartProps) 
                 <span className="w-2 h-2 rounded-none bg-emerald-400 inline-block" />
                 Доходы:
               </span>
-              <span className="font-medium">{formatCurrency(data[hoveredIdx].income)}</span>
+              <span className="font-medium">{formatCurrency(data[hoveredIdx].income, currency)}</span>
             </div>
             <div className="flex items-center justify-between gap-4">
               <span className="flex items-center gap-1.5 text-rose-400">
                 <span className="w-2 h-2 rounded-none bg-rose-400 inline-block" />
                 Расходы:
               </span>
-              <span className="font-medium">{formatCurrency(data[hoveredIdx].expense)}</span>
+              <span className="font-medium">{formatCurrency(data[hoveredIdx].expense, currency)}</span>
             </div>
-            {data[hoveredIdx].transfers !== undefined && data[hoveredIdx].transfers! > 0 && (
-              <div className="flex items-center justify-between gap-4">
-                <span className="flex items-center gap-1.5 text-mono-400">
-                  <span className="w-2 h-2 rounded-none bg-mono-400 inline-block" />
-                  Переводы:
-                </span>
-                <span className="font-medium text-mono-200">{formatCurrency(data[hoveredIdx].transfers!)}</span>
-              </div>
-            )}
             <div className="flex items-center justify-between gap-4 pt-1 border-t border-mono-700/60 font-semibold">
               <span className="text-mono-300">Сальдо:</span>
               <span
@@ -277,7 +263,7 @@ export function BarTimelineChart({ data, height = 260 }: BarTimelineChartProps) 
                 }
               >
                 {data[hoveredIdx].net > 0 ? '+' : ''}
-                {formatCurrency(data[hoveredIdx].net)}
+                {formatCurrency(data[hoveredIdx].net, currency)}
               </span>
             </div>
           </div>
@@ -305,11 +291,18 @@ export function BarTimelineChart({ data, height = 260 }: BarTimelineChartProps) 
 interface DonutChartProps {
   items: CategoryBreakdownItem[];
   totalAmount: number;
+  currency?: Currency;
   title?: string;
   size?: number;
 }
 
-export function DonutChart({ items, totalAmount, title = 'Всего расходов', size = 170 }: DonutChartProps) {
+export function DonutChart({
+  items,
+  totalAmount,
+  currency = 'RUB',
+  title = 'Всего расходов',
+  size = 170,
+}: DonutChartProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const radius = size / 2;
@@ -329,6 +322,18 @@ export function DonutChart({ items, totalAmount, title = 'Всего расхо�
       const endAngle = currentAngle + sliceAngle;
       currentAngle = endAngle;
 
+      // Full circle edge case (100% single slice)
+      if (sliceAngle >= 2 * Math.PI - 0.0001) {
+        const pathData = [
+          `M ${center} ${center - radius}`,
+          `A ${radius} ${radius} 0 1 1 ${center - 0.01} ${center - radius}`,
+          `L ${center - 0.01} ${center - innerRadius}`,
+          `A ${innerRadius} ${innerRadius} 0 1 0 ${center} ${center - innerRadius}`,
+          'Z',
+        ].join(' ');
+        return { ...item, pathData };
+      }
+
       const x1 = center + innerRadius * Math.cos(startAngle);
       const y1 = center + innerRadius * Math.sin(startAngle);
       const x2 = center + radius * Math.cos(startAngle);
@@ -341,7 +346,6 @@ export function DonutChart({ items, totalAmount, title = 'Всего расхо�
 
       const largeArc = sliceAngle > Math.PI ? 1 : 0;
 
-      // SVG path for donut segment
       const pathData = [
         `M ${x1} ${y1}`,
         `L ${x2} ${y2}`,
@@ -399,7 +403,7 @@ export function DonutChart({ items, totalAmount, title = 'Всего расхо�
             {activeItem ? activeItem.name : title}
           </span>
           <span className="text-xs font-bold font-mono text-mono-900 mt-0.5 whitespace-nowrap">
-            {formatCurrency(activeItem ? activeItem.amount : totalAmount)}
+            {formatCurrency(activeItem ? activeItem.amount : totalAmount, currency)}
           </span>
           {activeItem && (
             <span className="text-[10px] font-mono text-mono-500 font-medium">
@@ -432,7 +436,7 @@ export function DonutChart({ items, totalAmount, title = 'Всего расхо�
               </div>
               <div className="flex items-center gap-2.5 flex-shrink-0 font-mono text-xs whitespace-nowrap pl-2">
                 <span className="text-mono-400 text-[11px]">{item.percent.toFixed(1)}%</span>
-                <span className="font-semibold text-mono-900">{formatCurrency(item.amount)}</span>
+                <span className="font-semibold text-mono-900">{formatCurrency(item.amount, currency)}</span>
               </div>
             </div>
           );
@@ -447,10 +451,11 @@ export function DonutChart({ items, totalAmount, title = 'Всего расхо�
 // -------------------------------------------------------------
 interface AreaTrendChartProps {
   data: TimelineDataPoint[];
+  currency?: Currency;
   height?: number;
 }
 
-export function AreaTrendChart({ data, height = 220 }: AreaTrendChartProps) {
+export function AreaTrendChart({ data, currency = 'RUB', height = 220 }: AreaTrendChartProps) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const cumulativeData = useMemo(() => {
@@ -490,7 +495,6 @@ export function AreaTrendChart({ data, height = 220 }: AreaTrendChartProps) {
   const getX = (i: number) => paddingLeft + (i / (cumulativeData.length - 1 || 1)) * chartWidth;
   const getY = (val: number) => paddingTop + chartHeight - ((val - minVal) / valRange) * chartHeight;
 
-  // Build SVG path
   const points = cumulativeData.map((d, i) => `${getX(i)},${getY(d.cumulative)}`).join(' ');
   const areaPath = `${points} L ${getX(cumulativeData.length - 1)},${paddingTop + chartHeight} L ${getX(0)},${paddingTop + chartHeight} Z`;
 
@@ -501,10 +505,6 @@ export function AreaTrendChart({ data, height = 220 }: AreaTrendChartProps) {
         className="w-full h-auto overflow-visible"
         style={{ minHeight: `${height}px` }}
       >
-        <defs>
-          
-        </defs>
-
         {/* Zero baseline */}
         {minVal < 0 && (
           <line
@@ -591,7 +591,7 @@ export function AreaTrendChart({ data, height = 220 }: AreaTrendChartProps) {
             {cumulativeData[hoveredIdx].dateKey} ({cumulativeData[hoveredIdx].displayDate})
           </div>
           <div className="text-emerald-400 font-bold">
-            {formatCurrency(cumulativeData[hoveredIdx].cumulative)}
+            {formatCurrency(cumulativeData[hoveredIdx].cumulative, currency)}
           </div>
           <div className="text-[10px] text-mono-300 mt-0.5">
             Накопленный результат периода
@@ -608,9 +608,10 @@ export function AreaTrendChart({ data, height = 220 }: AreaTrendChartProps) {
 interface CategoryProgressBarListProps {
   items: CategoryBreakdownItem[];
   totalAmount: number;
+  currency?: Currency;
 }
 
-export function CategoryProgressBarList({ items, totalAmount }: CategoryProgressBarListProps) {
+export function CategoryProgressBarList({ items, totalAmount, currency = 'RUB' }: CategoryProgressBarListProps) {
   if (items.length === 0 || totalAmount === 0) {
     return (
       <div className="text-center py-6 text-mono-400 font-mono text-xs">
@@ -639,7 +640,7 @@ export function CategoryProgressBarList({ items, totalAmount }: CategoryProgress
               </div>
               <div className="flex items-center gap-2 font-mono flex-shrink-0">
                 <span className="text-mono-500 text-[11px]">{percent.toFixed(1)}%</span>
-                <span className="font-semibold text-mono-900">{formatCurrency(item.amount)}</span>
+                <span className="font-semibold text-mono-900">{formatCurrency(item.amount, currency)}</span>
               </div>
             </div>
 

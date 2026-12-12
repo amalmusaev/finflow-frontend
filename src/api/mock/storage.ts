@@ -1,14 +1,17 @@
-import type { Account, Category, Operation, Transfer } from '../types';
-import { accounts as initialAccounts, categories as initialCategories, transactions as initialTransactions } from '../../lib/mockData';
+import type { Category, Currency, Operation, Wallet } from '../types';
+import {
+  wallets as initialWallets,
+  categories as initialCategories,
+  transactions as initialTransactions,
+} from '../../lib/mockData';
 
-const MOCK_ACCOUNTS_KEY = 'finflow_mock_accounts_v2';
+const MOCK_WALLETS_KEY = 'finflow_mock_wallets_v3';
 const MOCK_CATEGORIES_KEY = 'finflow_mock_categories_v2';
-const MOCK_OPERATIONS_KEY = 'finflow_mock_operations_v2';
-const MOCK_TRANSFERS_KEY = 'finflow_mock_transfers_v2';
+const MOCK_OPERATIONS_KEY = 'finflow_mock_operations_v3';
 
-export function getMockAccounts(): Account[] {
+export function getMockWallets(): Wallet[] {
   try {
-    const data = localStorage.getItem(MOCK_ACCOUNTS_KEY);
+    const data = localStorage.getItem(MOCK_WALLETS_KEY);
     if (data) {
       const parsed = JSON.parse(data);
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -17,21 +20,43 @@ export function getMockAccounts(): Account[] {
     // fallback
   }
 
-  // Initial seed from mockData
-  const seeded: Account[] = initialAccounts.map(a => ({
-    id: a.id,
-    name: a.name,
-    type: a.type as Account['type'],
-    currency: a.currency as Account['currency'],
-    balance: String(a.balance),
-    is_active: true,
+  const seeded: Wallet[] = initialWallets.map((w) => ({
+    currency: w.currency as Currency,
+    balance: String(w.balance),
+    updated_at: w.updated_at,
   }));
-  saveMockAccounts(seeded);
+  saveMockWallets(seeded);
   return seeded;
 }
 
-export function saveMockAccounts(accounts: Account[]): void {
-  localStorage.setItem(MOCK_ACCOUNTS_KEY, JSON.stringify(accounts));
+export function saveMockWallets(wallets: Wallet[]): void {
+  localStorage.setItem(MOCK_WALLETS_KEY, JSON.stringify(wallets));
+}
+
+export function adjustMockWalletBalance(currency: Currency, delta: number): Wallet {
+  const wallets = getMockWallets();
+  const now = new Date().toISOString();
+  const idx = wallets.findIndex((w) => w.currency === currency);
+
+  if (idx !== -1) {
+    const cur = parseFloat(wallets[idx].balance) || 0;
+    const updated: Wallet = {
+      ...wallets[idx],
+      balance: (cur + delta).toFixed(2),
+      updated_at: now,
+    };
+    wallets[idx] = updated;
+    saveMockWallets(wallets);
+    return updated;
+  }
+
+  const created: Wallet = {
+    currency,
+    balance: delta.toFixed(2),
+    updated_at: now,
+  };
+  saveMockWallets([...wallets, created].sort((a, b) => a.currency.localeCompare(b.currency)));
+  return created;
 }
 
 export function getMockCategories(): Category[] {
@@ -45,7 +70,7 @@ export function getMockCategories(): Category[] {
     // fallback
   }
 
-  const seeded: Category[] = initialCategories.map(c => ({
+  const seeded: Category[] = initialCategories.map((c) => ({
     id: c.id,
     name: c.name,
     type: c.type as Category['type'],
@@ -69,14 +94,14 @@ export function getMockOperations(): Operation[] {
     // fallback
   }
 
-  const seeded: Operation[] = initialTransactions.map(t => ({
+  const seeded: Operation[] = initialTransactions.map((t) => ({
     id: t.id,
     description: t.description,
     amount: String(Math.abs(t.amount)),
     type: t.amount < 0 ? 'expense' : 'income',
     date: t.date.split('T')[0],
     category_id: t.categoryId,
-    account_id: t.accountId,
+    currency: (t.currency || 'RUB') as Currency,
   }));
   saveMockOperations(seeded);
   return seeded;
@@ -86,47 +111,4 @@ export function saveMockOperations(operations: Operation[]): void {
   localStorage.setItem(MOCK_OPERATIONS_KEY, JSON.stringify(operations));
 }
 
-export function getMockTransfers(): Transfer[] {
-  try {
-    const data = localStorage.getItem(MOCK_TRANSFERS_KEY);
-    if (data) {
-      const parsed = JSON.parse(data);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch {
-    // fallback
-  }
-
-  // Initial seed transfers
-  const seeded: Transfer[] = [
-    {
-      id: 'mock-transfer-1',
-      from_account_id: '3', // Сбербанк Зарплатный
-      to_account_id: '2',   // Tinkoff Black
-      amount: '50000.00',
-      to_amount: '50000.00',
-      fee: '0.00',
-      date: '2026-08-06',
-      description: 'Пополнение карты Tinkoff с зарплатного счета',
-    },
-    {
-      id: 'mock-transfer-2',
-      from_account_id: '2', // Tinkoff Black
-      to_account_id: '1',   // Наличные
-      amount: '10000.00',
-      to_amount: '10000.00',
-      fee: '0.00',
-      date: '2026-08-11',
-      description: 'Снятие наличных в банкомате',
-    },
-  ];
-  saveMockTransfers(seeded);
-  return seeded;
-}
-
-export function saveMockTransfers(transfers: Transfer[]): void {
-  localStorage.setItem(MOCK_TRANSFERS_KEY, JSON.stringify(transfers));
-}
-
 export const delay = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
-

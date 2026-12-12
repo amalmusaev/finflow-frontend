@@ -1,8 +1,8 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { Dashboard } from './pages/Dashboard'
 import { Transactions } from './pages/Transactions'
-import { Accounts } from './pages/Accounts'
+import { Wallet } from './pages/Wallet'
 import { Settings } from './pages/Settings'
 
 export default function App() {
@@ -12,7 +12,8 @@ export default function App() {
         <Route index element={<Transactions />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="transactions" element={<Transactions />} />
-        <Route path="accounts" element={<Accounts />} />
+        <Route path="wallet" element={<Wallet />} />
+        <Route path="accounts" element={<Navigate to="/wallet" replace />} />
         <Route path="settings" element={<Settings />} />
       </Route>
     </Routes>

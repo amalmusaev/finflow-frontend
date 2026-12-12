@@ -1,41 +1,39 @@
 export * from './types';
 export * from './client';
-export * from './accounts';
+export * from './wallet';
 export * from './categories';
 export * from './operations';
-export * from './transfers';
+export * from './analytics';
 export * from './health';
 
-import { accountsApi } from './accounts';
+import { walletApi } from './wallet';
 import { categoriesApi } from './categories';
 import { operationsApi } from './operations';
-import { transfersApi } from './transfers';
+import { analyticsApi } from './analytics';
 import { healthApi } from './health';
 
-import { mockAccountsApi } from './mock/accounts';
+import { mockWalletApi } from './mock/wallet';
 import { mockCategoriesApi } from './mock/categories';
 import { mockOperationsApi } from './mock/operations';
-import { mockTransfersApi } from './mock/transfers';
+import { mockAnalyticsApi } from './mock/analytics';
 import { mockHealthApi } from './mock/health';
 
 export const isMockMode = String(import.meta.env.VITE_USE_MOCK).toLowerCase() === 'true';
 
 export const api = isMockMode
   ? {
-      accounts: mockAccountsApi,
+      wallet: mockWalletApi,
       categories: mockCategoriesApi,
       operations: mockOperationsApi,
-      transfers: mockTransfersApi,
+      analytics: mockAnalyticsApi,
       health: mockHealthApi,
     }
   : {
-      accounts: accountsApi,
+      wallet: walletApi,
       categories: categoriesApi,
       operations: operationsApi,
-      transfers: transfersApi,
+      analytics: analyticsApi,
       health: healthApi,
     };
 
 export default api;
-
-

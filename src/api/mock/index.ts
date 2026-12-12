@@ -1,18 +1,21 @@
 export * from './storage';
-export * from './accounts';
+export * from './wallet';
 export * from './categories';
 export * from './operations';
+export * from './analytics';
 export * from './health';
 
-import { mockAccountsApi } from './accounts';
+import { mockWalletApi } from './wallet';
 import { mockCategoriesApi } from './categories';
 import { mockOperationsApi } from './operations';
+import { mockAnalyticsApi } from './analytics';
 import { mockHealthApi } from './health';
 
 export const mockApi = {
-  accounts: mockAccountsApi,
+  wallet: mockWalletApi,
   categories: mockCategoriesApi,
   operations: mockOperationsApi,
+  analytics: mockAnalyticsApi,
   health: mockHealthApi,
 };
 
