@@ -22,7 +22,9 @@ import {
   cn,
   formatCurrency,
   formatDate,
+  formatISODate,
 } from '../lib/utils';
+import { DateInput } from '../components/DateInput';
 import { useQuickActions } from '../context/QuickActionContext';
 
 export function Transactions() {
@@ -147,7 +149,7 @@ export function Transactions() {
 
   const handleDatePreset = (preset: 'all' | 'today' | '7days' | '30days' | 'month') => {
     const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
+    const todayStr = formatISODate(now);
 
     if (preset === 'all') {
       setFilters((prev) => ({ ...prev, startDate: '', endDate: '' }));
@@ -156,13 +158,13 @@ export function Transactions() {
     } else if (preset === '7days') {
       const d = new Date();
       d.setDate(d.getDate() - 7);
-      setFilters((prev) => ({ ...prev, startDate: d.toISOString().split('T')[0], endDate: todayStr }));
+      setFilters((prev) => ({ ...prev, startDate: formatISODate(d), endDate: todayStr }));
     } else if (preset === '30days') {
       const d = new Date();
       d.setDate(d.getDate() - 30);
-      setFilters((prev) => ({ ...prev, startDate: d.toISOString().split('T')[0], endDate: todayStr }));
+      setFilters((prev) => ({ ...prev, startDate: formatISODate(d), endDate: todayStr }));
     } else if (preset === 'month') {
-      const startOfMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+      const startOfMonth = formatISODate(new Date(now.getFullYear(), now.getMonth(), 1));
       setFilters((prev) => ({ ...prev, startDate: startOfMonth, endDate: todayStr }));
     }
   };
@@ -361,19 +363,19 @@ export function Transactions() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <input
-                    type="date"
+                  <DateInput
+                    size="sm"
                     value={filters.startDate}
-                    onChange={(e) => setFilters((prev) => ({ ...prev, startDate: e.target.value }))}
-                    className="px-2.5 py-1.5 bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] rounded-lg text-xs font-mono text-[var(--text-primary)] focus:outline-none"
+                    onChange={(startDate) => setFilters((prev) => ({ ...prev, startDate }))}
+                    className="w-32"
                     title="Дата от"
                   />
                   <span className="text-[var(--text-muted)] text-xs">—</span>
-                  <input
-                    type="date"
+                  <DateInput
+                    size="sm"
                     value={filters.endDate}
-                    onChange={(e) => setFilters((prev) => ({ ...prev, endDate: e.target.value }))}
-                    className="px-2.5 py-1.5 bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] rounded-lg text-xs font-mono text-[var(--text-primary)] focus:outline-none"
+                    onChange={(endDate) => setFilters((prev) => ({ ...prev, endDate }))}
+                    className="w-32"
                     title="Дата до"
                   />
                 </div>

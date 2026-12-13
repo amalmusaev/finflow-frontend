@@ -193,10 +193,7 @@ export function Dashboard() {
   }, [analyticsSummary, filteredOperations]);
 
   const timelineData: TimelineDataPoint[] = useMemo(() => {
-    const formatDisplayDate = (dateKey: string) => {
-      const d = new Date(dateKey);
-      return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
-    };
+    const formatDisplayDate = (dateKey: string) => formatDate(dateKey);
 
     if (analyticsSummary) {
       const points = analyticsSummary.timeline.map((pt) => {

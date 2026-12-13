@@ -69,7 +69,7 @@ export async function generateMockAiResponse(
 Я проанализировал прикрепленн${imagesCount > 1 ? `ые ${imagesCount} изображения` : 'ое изображение'} и извлек данные кассового чека:
 
 * **Организация:** \`ООО «Супермаркет-Ритейл»\` (ИНН 7701234567)
-* **Дата и время:** \`${new Date().toLocaleDateString('ru-RU')} 14:32\`
+* **Дата и время:** \`${formatDate(new Date().toISOString())} 14:32\`
 * **Тип операции:** Расход
 * **Валюта списания:** **RUB (₽)**
 * **Категория:** **${groceryCategory}**

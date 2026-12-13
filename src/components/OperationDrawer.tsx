@@ -7,8 +7,10 @@ import {
   CURRENCY_SYMBOLS,
   cn,
   formatCurrency,
+  formatISODate,
   getDefaultCurrency,
 } from '../lib/utils';
+import { DateInput } from './DateInput';
 
 interface OperationDrawerProps {
   isOpen: boolean;
@@ -42,7 +44,7 @@ export function OperationDrawer({
   }>({
     type: 'expense',
     amount: '',
-    date: new Date().toISOString().split('T')[0],
+    date: formatISODate(new Date()),
     description: '',
     categoryId: '',
     currency: getDefaultCurrency(),
@@ -78,7 +80,7 @@ export function OperationDrawer({
           setFormData({
             type: defaultType,
             amount: '',
-            date: new Date().toISOString().split('T')[0],
+            date: formatISODate(new Date()),
             description: '',
             categoryId: firstCat,
             currency: preferredCurrency || getDefaultCurrency(),
@@ -141,6 +143,11 @@ export function OperationDrawer({
 
     if (!formData.categoryId) {
       setFormError('Выберите категорию операции');
+      return;
+    }
+
+    if (!formData.date) {
+      setFormError('Укажите дату операции');
       return;
     }
 
@@ -364,12 +371,10 @@ export function OperationDrawer({
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                 Дата
               </label>
-              <input
-                type="date"
+              <DateInput
                 required
                 value={formData.date}
-                onChange={(e) => setFormData((prev) => ({ ...prev, date: e.target.value }))}
-                className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] focus:outline-none focus:border-[var(--border-control)] text-sm font-mono text-[var(--text-primary)]"
+                onChange={(date) => setFormData((prev) => ({ ...prev, date }))}
               />
             </div>
           </div>

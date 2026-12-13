@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Calendar, ChevronDown, Check, RotateCcw } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, formatDate, formatISODate } from '../../lib/utils';
+import { DateInput } from '../DateInput';
 
 export type DatePresetKey =
   | 'this_month'
@@ -30,16 +31,13 @@ export function computePresetRange(preset: DatePresetKey): { startDate: string; 
   const year = now.getFullYear();
   const month = now.getMonth();
 
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const formatYMD = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
   switch (preset) {
     case 'this_month': {
       const firstDay = new Date(year, month, 1);
       const lastDay = new Date(year, month + 1, 0);
       return {
-        startDate: formatYMD(firstDay),
-        endDate: formatYMD(lastDay),
+        startDate: formatISODate(firstDay),
+        endDate: formatISODate(lastDay),
         label: 'Этот месяц',
       };
     }
@@ -47,8 +45,8 @@ export function computePresetRange(preset: DatePresetKey): { startDate: string; 
       const firstDay = new Date(year, month - 1, 1);
       const lastDay = new Date(year, month, 0);
       return {
-        startDate: formatYMD(firstDay),
-        endDate: formatYMD(lastDay),
+        startDate: formatISODate(firstDay),
+        endDate: formatISODate(lastDay),
         label: 'Прошлый месяц',
       };
     }
@@ -56,8 +54,8 @@ export function computePresetRange(preset: DatePresetKey): { startDate: string; 
       const start = new Date(now);
       start.setDate(start.getDate() - 6);
       return {
-        startDate: formatYMD(start),
-        endDate: formatYMD(now),
+        startDate: formatISODate(start),
+        endDate: formatISODate(now),
         label: '7 дней',
       };
     }
@@ -65,8 +63,8 @@ export function computePresetRange(preset: DatePresetKey): { startDate: string; 
       const start = new Date(now);
       start.setDate(start.getDate() - 29);
       return {
-        startDate: formatYMD(start),
-        endDate: formatYMD(now),
+        startDate: formatISODate(start),
+        endDate: formatISODate(now),
         label: '30 дней',
       };
     }
@@ -74,8 +72,8 @@ export function computePresetRange(preset: DatePresetKey): { startDate: string; 
       const start = new Date(now);
       start.setDate(start.getDate() - 89);
       return {
-        startDate: formatYMD(start),
-        endDate: formatYMD(now),
+        startDate: formatISODate(start),
+        endDate: formatISODate(now),
         label: 'Квартал',
       };
     }
@@ -83,8 +81,8 @@ export function computePresetRange(preset: DatePresetKey): { startDate: string; 
       const firstDay = new Date(year, 0, 1);
       const lastDay = new Date(year, 11, 31);
       return {
-        startDate: formatYMD(firstDay),
-        endDate: formatYMD(lastDay),
+        startDate: formatISODate(firstDay),
+        endDate: formatISODate(lastDay),
         label: 'Год',
       };
     }
@@ -127,6 +125,10 @@ export function DateRangePicker({ range, onChange, className }: DateRangePickerP
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
+      const target = event.target as Element | null;
+      if (target?.closest('[data-date-input-popover]')) {
+        return;
+      }
       if (popoverRef.current && !popoverRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
@@ -164,11 +166,11 @@ export function DateRangePicker({ range, onChange, className }: DateRangePickerP
     e.preventDefault();
     let label = 'Период';
     if (customStart && customEnd) {
-      label = `${customStart} — ${customEnd}`;
+      label = `${formatDate(customStart)} — ${formatDate(customEnd)}`;
     } else if (customStart) {
-      label = `С ${customStart}`;
+      label = `С ${formatDate(customStart)}`;
     } else if (customEnd) {
-      label = `До ${customEnd}`;
+      label = `До ${formatDate(customEnd)}`;
     } else {
       label = 'Всё время';
     }
@@ -188,10 +190,10 @@ export function DateRangePicker({ range, onChange, className }: DateRangePickerP
     }
     if (!range.startDate && !range.endDate) return 'Всё время';
     if (range.startDate && range.endDate) {
-      return `${range.startDate} — ${range.endDate}`;
+      return `${formatDate(range.startDate)} — ${formatDate(range.endDate)}`;
     }
-    if (range.startDate) return `С ${range.startDate}`;
-    return `До ${range.endDate}`;
+    if (range.startDate) return `С ${formatDate(range.startDate)}`;
+    return `До ${formatDate(range.endDate)}`;
   };
 
   const isSecondaryActive = !PRIMARY_PILLS.some((p) => p.key === range.preset);
@@ -294,22 +296,22 @@ export function DateRangePicker({ range, onChange, className }: DateRangePickerP
                 <label className="block text-[10px] font-mono text-[var(--text-muted)] mb-1">
                   Дата начала
                 </label>
-                <input
-                  type="date"
+                <DateInput
+                  size="sm"
                   value={customStart}
-                  onChange={(e) => setCustomStart(e.target.value)}
-                  className="w-full text-xs font-mono bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[var(--text-primary)] focus:outline-none focus:border-[var(--border-control)]"
+                  onChange={setCustomStart}
+                  title="Дата начала"
                 />
               </div>
               <div>
                 <label className="block text-[10px] font-mono text-[var(--text-muted)] mb-1">
                   Дата конца
                 </label>
-                <input
-                  type="date"
+                <DateInput
+                  size="sm"
                   value={customEnd}
-                  onChange={(e) => setCustomEnd(e.target.value)}
-                  className="w-full text-xs font-mono bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[var(--text-primary)] focus:outline-none focus:border-[var(--border-control)]"
+                  onChange={setCustomEnd}
+                  title="Дата конца"
                 />
               </div>
             </div>
